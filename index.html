@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Pondok - Sistem Administrasi & PSB PPDN</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/png" href="logo.png">
+    <meta name="theme-color" content="#144335">
+</head>
+<body>
+    <!-- Layar Login -->
+    <div id="login-screen" class="login-wrapper">
+        <div class="login-card">
+            <img src="logo.png" alt="logoPPDN" class="login-logo">
+            <h1>Data Pondok</h1>
+            <p class="login-sub">Portal Administrasi Santri & Verifikasi PSB<br>PP Darun Najah Al-Kubro</p>
+
+            <form id="form-login" onsubmit="prosesLogin(event)">
+                <div class="form-group">
+                    <label>Email Admin / Pengurus</label>
+                    <input type="email" id="login-email" required placeholder="admin@ppdn.id"> 
+                </div>
+                <div class="form-group">
+                    <label>Kata Sandi</label>
+                    <input type="password" id="login-password" required placeholder="Masukkan Kata Sandi">
+                </div>
+                <p id="login-error" class="error-text" hidden></p>
+                <button type="submit" id="btn-login" class="btn-primary">Masuk Ke Sistem</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Dashboard Pengurus -->
+    <div id="dashboard-screen" class="app-shell" hidden>
+        <!-- Header Atas -->
+        <header class="topbar">
+            <div class="topbar-brand">
+                <img src="logo.png" alt="LOGO" class="topbar-logo">
+                <div>
+                    <h2>Data Pondok</h2>
+                    <span id="admin-email-label">Memuat Akun...</span>
+                </div>
+            </div>
+            <button type="button" class="btn-logout" onclick="prosesLogout()">Keluar</button>
+        </header>
+
+        <main class="main-content">
+            <!-- Ringkasan Statistik -->
+            <section class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-label">Antrean PSB</span>
+                    <strong id="stat-antrean" class="stat-num text-amber">0</strong>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">PSB Diterima</span>
+                    <strong id="stat-diterima" class="stat-num text-emerald">0</strong>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">TOTAL SANTRI AKTIF</span>
+                    <strong id="stat-aktif" class="stat-num">0</strong>
+                </div>
+            </section>
+
+            <!-- Navigasi Tab -->
+            <div class="tab-bar">
+                <button type="button" class="tab-btn avtive" id="tab-psb" onclick="gantiTab('psb')">
+                    Antrean Pendaftaran Santri Baru
+                </button>
+                <button type="button" class="tab-btn" id="tab-santri" onclick="gantiTab('santri')">
+                    Data Base Santri Aktif
+                </button>
+            </div>
+
+            <!-- Antrean PSB -->
+            <section id="panel-psb">
+                <div class="toolbar">
+                    <input type="search" id="cari-psb" placeholder="Cari Nama, Asal Sekolah, Atau ID PSB.." oninput="renderDaftarPSB()">
+                    <select id="filter-status-psb" onchange="renderDaftarPSB()">
+                        <option value="semua">Semua Status</option>
+                        <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
+                        <option value="Diterima">Diterima</option>
+                    </select>
+                </div>
+
+                <div id="list-psb" class="data-list">
+                    <p class="empty-state">Memuat Data Pendaftaran...</p>
+                </div>
+            </section>
+
+            <!-- Database Santri Aktif -->
+            <section id="panel-santri" hidden>
+                <div class="toolbar">
+                    <input type="search" id="cari-santri" placeholder="Cari Nama Santri" oninput="renderDaftarSantri()">
+                    <button type="button" class="btn-primary btn-sm" onclick="toggleFormManual()">+ Tambah Manual</button>
+                </div>
+
+                <!-- Form Input Manual Santri Lama (hidden) -->
+                <div id="box-form-manual" class="card-panel" hidden>
+                    <h3>Input Data Santri Aktif</h3>
+                    <form id="form-santri-manual" onsubmit="simpanSantriManual(event)">
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label>Nama Lengkap *</label>
+                                <input type="text" id="man-nama" required placeholder="Nama Lengkap Santri">
+                            </div>
+                            <div class="form-group">
+                                <label>NIK / NISN *</label>
+                                <input type="number" id="man-nik" required placeholder="Nomor NIK / NISN">
+                            </div>
+                            <div class="form-group">
+                                <label>Jenis Kelamin *</label>
+                                <select id="man-jk" required>
+                                    <option value="Laki-laki">Putra</option>
+                                    <option value="Perempuan">Putri</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Tanggal Lahir *</label>
+                                <input type="date" id="man-tgl" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Unit / Jenjang *</label>
+                                <select id="man-program" required>
+                                    <option value="Mukim + MA Darun Najah">Pondok + MA Darun Najah</option>
+                                    <option value="Mukim + MTs Terpadu Darun Najah">Pondok + MTs Terpadu Darun Najah</option>
+                                    <option value="Mukim + SDI Plus Darun Najah">Pondok + SDI Plus Darun Najah</option>
+                                    <option value="Madin + MA">Madin + MA</option>
+                                    <option value="Madin + MTs">Madin + MTs</option>
+                                    <option value="Madin + SDI">Madin + SDI</option>
+                                    <option value="MA Darun Najah">MA Darun Najah</option>
+                                    <option value="Mts Terpadu Darun Najah">MTs Terpadu Darun Najah</option>
+                                    <option value="SDI Plus Darun Najah">SDI Plus Darun Najah</option>
+                                    <option value="Pondok Saja">Pondok Saja</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Alamat Lengkap *</label>
+                                <input type="text" id="man-alamat" required placeholder="Desa, Kec, kab">
+                            </div>
+                            <div class="form-group">
+                                <label>Nama Wali *</label>
+                                <input type="text" id="man-wali" required placeholder="Nama Orang Tua / Wali">
+                            </div>
+                            <div class="form-group">
+                                <label>No. WhatsApp Wali *</label>
+                                <input type="tel" id="man-wa" required placeholder="081234567890">
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" class="btn-secondary" onclick="toggleFormManual()">Batal</button>
+                            <button type="submit" class="btn-primary">Simpan Ke Database</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div id="list-santri" class="data-list">
+                    <p class="empty-state">Belum Ada Data Santri Aktif.</p>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Firebase Compat SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+    <script>
+      const firebaseConfig = {
+        apiKey: "AIzaSyB5eaPOUvImEtyFmCzIVEjM1Y2DdSRUA5Y",
+        authDomain: "darunnajah-6689c.firebaseapp.com",
+        projectId: "darunnajah-6689c",
+        storageBucket: "darunnajah-6689c.firebasestorage.app",
+        messagingSenderId: "998843369574",
+        appId: "1:998843369574:web:aa2c85d3211000830985a7"
+      };
+
+      if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+      }
+      const auth = firebase.auth();
+      const db = firebase.firestore();
+    </script>
+
+    <script src="script.js"></script>
+</body>
+</html>
