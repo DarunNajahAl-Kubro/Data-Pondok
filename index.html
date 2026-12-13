@@ -64,7 +64,7 @@
 
             <!-- Navigasi Tab -->
             <div class="tab-bar">
-                <button type="button" class="tab-btn avtive" id="tab-psb" onclick="gantiTab('psb')">
+                <button type="button" class="tab-btn active" id="tab-psb" onclick="gantiTab('psb')">
                     Antrean Pendaftaran Santri Baru
                 </button>
                 <button type="button" class="tab-btn" id="tab-santri" onclick="gantiTab('santri')">
@@ -91,7 +91,7 @@
             <!-- Database Santri Aktif -->
             <section id="panel-santri" hidden>
                 <div class="toolbar">
-                    <input type="search" id="cari-santri" placeholder="Cari Nama Santri" oninput="renderDaftarSantri()">
+                    <input type="search" id="cari-santri" placeholder="Cari Nama, Kelas, Kamar, atau Alamat..." oninput="renderDaftarSantri()">
                     <button type="button" class="btn-primary btn-sm" onclick="toggleFormManual()">+ Tambah Manual</button>
                 </div>
 
@@ -135,6 +135,14 @@
                                 </select>
                             </div>
                             <div class="form-group">
+                                <label>Kelas (Madin / Formal)</label>
+                                <input type="text" id="man-kelas" placeholder="Contoh: 2 Wustho / XI MA">
+                            </div>
+                            <div class="form-group">
+                                <label>Asrama / Kamar</label>
+                                <input type="text" id="man-kamar" placeholder="Contoh: Al-Ghazali 02">
+                            </div>
+                            <div class="form-group">
                                 <label>Alamat Lengkap *</label>
                                 <input type="text" id="man-alamat" required placeholder="Desa, Kec, kab">
                             </div>
@@ -149,7 +157,7 @@
                         </div>
                         <div class="form-actions">
                             <button type="button" class="btn-secondary" onclick="toggleFormManual()">Batal</button>
-                            <button type="submit" class="btn-primary">Simpan Ke Database</button>
+                            <button type="submit" class="btn-primary btn-sm">Simpan Ke Database</button>
                         </div>
                     </form>
                 </div>
@@ -159,6 +167,89 @@
                 </div>
             </section>
         </main>
+    </div>
+
+    <!-- Modal Edit Biodata, Kelas & Kamar -->
+    <div id="modal-edit-santri" class="modal-backdrop" hidden>
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Edit Biodata & Penempatan Santri</h3>
+                <button type="button" class="modal-close" onclick="tutupModalEdit()">✕</button>
+            </div>
+
+            <form id="form-edit-santri" onsubmit="simpanEditSantri(event)">
+                <input type="hidden" id="edit-doc-id">
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label>Nama Lengkap *</label>
+                        <input type="text" id="edit-nama" required>
+                    </div>
+                    <div class="form-group">
+                        <label>NIK / NISN *</label>
+                        <input type="text" id="edit-nik" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Jenis Kelamin *</label>
+                        <select id="edit-jk" required>
+                            <option value="Laki-laki">Putra</option>
+                            <option value="Perempuan">Putri</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Tanggal Lahir *</label>
+                        <input type="date" id="edit-tgl" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Unit / Jenjang *</label>
+                        <select id="edit-program" required>
+                            <option value="Mukim + MA Darun Najah">Pondok + MA Darun Najah</option>
+                            <option value="Mukim + MTs Terpadu Darun Najah">Pondok + MTs Terpadu Darun Najah</option>
+                            <option value="Mukim + SDI Plus Darun Najah">Pondok + SDI Plus Darun Najah</option>
+                            <option value="Madin + MA">Madin + MA</option>
+                            <option value="Madin + MTs">Madin + MTs</option>
+                            <option value="Madin + SDI">Madin + SDI</option>
+                            <option value="MA Darun Najah">MA Darun Najah</option>
+                            <option value="Mts Terpadu Darun Najah">MTs Terpadu Darun Najah</option>
+                            <option value="SDI Plus Darun Najah">SDI Plus Darun Najah</option>
+                            <option value="Pondok Saja">Pondok Saja</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Status Santri *</label>
+                        <select id="edit-status" required>
+                            <option value="Aktif">Aktif</option>
+                            <option value="Cuti">Cuti</option>
+                            <option value="Alumni / Boyong">Alumni / Boyong</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Kelas (Madin / Formal)</label>
+                        <input type="text" id="edit-kelas" placeholder="Contoh: 2 Wustho / XI MA">
+                    </div>
+                    <div class="form-group">
+                        <label>Asrama / Kamar</label>
+                        <input type="text" id="edit-kamar" placeholder="Contoh: Al-Ghazali 02">
+                    </div>
+                    <div class="form-group">
+                        <label>Alamat Lengkap *</label>
+                        <input type="text" id="edit-alamat" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Nama Wali *</label>
+                        <input type="text" id="edit-wali" required>
+                    </div>
+                    <div class="form-group">
+                        <label>No. WhatsApp Wali *</label>
+                        <input type="tel" id="edit-wa" required>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" onclick="tutupModalEdit()">Batal</button>
+                    <button type="submit" id="btn-simpan-edit" class="btn-primary btn-sm">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
     </div>
 
     <!-- Firebase Compat SDK -->

@@ -229,7 +229,7 @@ function renderDaftarPSB() {
 }
 
 // ==========================================
-// 5. VERIFIKASI TERIMA SANTRI & SANTRI AKTIF
+// 5. VERIFIKASI TERIMA SANTRI, EDIT & SANTRI AKTIF
 // ==========================================
 async function terimaCalonSantri(idDokumen) {
   const kandidat = dataPSB.find((item) => item.id === idDokumen);
@@ -255,6 +255,8 @@ async function terimaCalonSantri(idDokumen) {
       asal_sekolah: kandidat.asal_sekolah || "-",
       alamat: kandidat.alamat,
       program: kandidat.program,
+      kelas: "-",
+      kamar: "-",
       nama_wali: kandidat.nama_wali,
       no_wa_wali: kandidat.no_wa_wali,
       status_santri: "Aktif",
@@ -284,6 +286,8 @@ async function simpanSantriManual(event) {
     tanggal_lahir: document.getElementById("man-tgl").value,
     asal_sekolah: "-",
     program: document.getElementById("man-program").value,
+    kelas: document.getElementById("man-kelas").value.trim() || "-",
+    kamar: document.getElementById("man-kamar").value.trim() || "-",
     alamat: document.getElementById("man-alamat").value.trim(),
     nama_wali: document.getElementById("man-wali").value.trim(),
     no_wa_wali: document.getElementById("man-wa").value.trim(),
@@ -301,6 +305,63 @@ async function simpanSantriManual(event) {
   }
 }
 
+function bukaModalEdit(idDokumen) {
+  const santri = dataSantriAktif.find((item) => item.id === idDokumen);
+  if (!santri) return;
+
+  document.getElementById("edit-doc-id").value = santri.id;
+  document.getElementById("edit-nama").value = santri.nama || "";
+  document.getElementById("edit-nik").value = santri.nik || "";
+  document.getElementById("edit-jk").value = santri.jenis_kelamin || "Laki-laki";
+  document.getElementById("edit-tgl").value = santri.tanggal_lahir || "";
+  document.getElementById("edit-program").value = santri.program || "Mukim + MA Darun Najah";
+  document.getElementById("edit-status").value = santri.status_santri || "Aktif";
+  document.getElementById("edit-kelas").value = santri.kelas && santri.kelas !== "-" ? santri.kelas : "";
+  document.getElementById("edit-kamar").value = santri.kamar && santri.kamar !== "-" ? santri.kamar : "";
+  document.getElementById("edit-alamat").value = santri.alamat || "";
+  document.getElementById("edit-wali").value = santri.nama_wali || "";
+  document.getElementById("edit-wa").value = santri.no_wa_wali || "";
+
+  document.getElementById("modal-edit-santri").hidden = false;
+}
+
+function tutupModalEdit() {
+  document.getElementById("modal-edit-santri").hidden = true;
+}
+
+async function simpanEditSantri(event) {
+  event.preventDefault();
+  const idDokumen = document.getElementById("edit-doc-id").value;
+  const btnSimpan = document.getElementById("btn-simpan-edit");
+
+  btnSimpan.disabled = true;
+  btnSimpan.textContent = "Menyimpan...";
+
+  const pembaruan = {
+    nama: document.getElementById("edit-nama").value.trim(),
+    nik: document.getElementById("edit-nik").value.trim(),
+    jenis_kelamin: document.getElementById("edit-jk").value,
+    tanggal_lahir: document.getElementById("edit-tgl").value,
+    program: document.getElementById("edit-program").value,
+    status_santri: document.getElementById("edit-status").value,
+    kelas: document.getElementById("edit-kelas").value.trim() || "-",
+    kamar: document.getElementById("edit-kamar").value.trim() || "-",
+    alamat: document.getElementById("edit-alamat").value.trim(),
+    nama_wali: document.getElementById("edit-wali").value.trim(),
+    no_wa_wali: document.getElementById("edit-wa").value.trim()
+  };
+
+  try {
+    await db.collection("santri_aktif").doc(idDokumen).update(pembaruan);
+    tutupModalEdit();
+  } catch (err) {
+    alert("Gagal memperbarui data: " + err.message);
+  } finally {
+    btnSimpan.disabled = false;
+    btnSimpan.textContent = "Simpan Perubahan";
+  }
+}
+
 function renderDaftarSantri() {
   const wadah = document.getElementById("list-santri");
   const kataKunci = document.getElementById("cari-santri").value.toLowerCase().trim();
@@ -309,7 +370,9 @@ function renderDaftarSantri() {
     return (
       (item.nama || "").toLowerCase().includes(kataKunci) ||
       (item.alamat || "").toLowerCase().includes(kataKunci) ||
-      (item.program || "").toLowerCase().includes(kataKunci)
+      (item.program || "").toLowerCase().includes(kataKunci) ||
+      (item.kelas || "").toLowerCase().includes(kataKunci) ||
+      (item.kamar || "").toLowerCase().includes(kataKunci)
     );
   });
 
@@ -321,6 +384,9 @@ function renderDaftarSantri() {
   wadah.innerHTML = hasil
     .map((item) => {
       const waWali = formatNomorWA(item.no_wa_wali);
+      const statusLabel = item.status_santri || "Aktif";
+      const badgeClass = statusLabel === "Aktif" ? "badge-ok" : "badge-pending";
+
       return `
         <article class="santri-card">
           <div class="santri-header">
@@ -328,18 +394,20 @@ function renderDaftarSantri() {
               <h4>${escapeHTML(item.nama)}</h4>
               <span class="santri-id">ID: ${escapeHTML(item.id_santri || item.id)}</span>
             </div>
-            <span class="badge badge-ok">${escapeHTML(item.status_santri || "Aktif")}</span>
+            <span class="badge ${badgeClass}">${escapeHTML(statusLabel)}</span>
           </div>
 
           <div class="santri-meta">
             <div>NIK/NISN: <strong>${escapeHTML(item.nik)}</strong></div>
             <div>JK / Tgl Lahir: <strong>${escapeHTML(item.jenis_kelamin)}, ${escapeHTML(item.tanggal_lahir)}</strong></div>
             <div>Unit / Program: <strong>${escapeHTML(item.program)}</strong></div>
+            <div>Kelas / Kamar: <strong>${escapeHTML(item.kelas || "-")} • ${escapeHTML(item.kamar || "-")}</strong></div>
             <div>Alamat: <strong>${escapeHTML(item.alamat)}</strong></div>
             <div>Wali: <strong>${escapeHTML(item.nama_wali)} (${escapeHTML(item.no_wa_wali)})</strong></div>
           </div>
 
           <div class="card-actions">
+            <button type="button" class="btn-aksi btn-edit" onclick="bukaModalEdit('${item.id}')">✎ Edit Biodata</button>
             ${
               waWali
                 ? `<a href="https://wa.me/${waWali}" target="_blank" class="btn-aksi btn-wa">Chat Wali (WA)</a>`
