@@ -26,6 +26,21 @@ function formatNomorWA(nomor) {
   return bersih;
 }
 
+function cekDataKosong(santri) {
+  const kosong = [];
+  const belumDiisi = (nilai) => !nilai || String(nilai).trim() === "" || String(nilai).trim() === "-";
+  
+  if (belumDiisi(santri.nik)) kosong.push("NIK/NISN");
+  if (belumDiisi(santri.tanggal_lahir)) kosong.push("Tanggal Lahir");
+  if (belumDiisi(santri.kelas)) kosong.push("Kelas");
+  if (belumDiisi(santri.kamar)) kosong.push("Kamar");
+  if (belumDiisi(santri.alamat)) kosong.push("Alamat");
+  if (belumDiisi(santri.nama_wali)) kosong.push("Nama Wali");
+  if (belumDiisi(santri.no_wa_wali)) kosong.push("NO WA Wali");
+
+  return kosong;
+}
+
 // ==========================================
 // 2. SISTEM LOGIN & KEAMANAN SESI ADMIN
 // ==========================================
@@ -276,7 +291,7 @@ function toggleFormManual() {
 
 async function simpanSantriManual(event) {
   event.preventDefault();
-  const idBaru = "SNT-" + Date.now();
+  const idBaru = "PPDN-" + Date.now();
 
   const dataBaru = {
     id_santri: idBaru,
@@ -294,6 +309,17 @@ async function simpanSantriManual(event) {
     status_santri: "Aktif",
     tanggal_diterima: new Date().toISOString()
   };
+
+  // Peringatan Data Kosong
+  const dataKosong = cekDataKosong(dataBaru);
+  if (dataKosong.length > 0) {
+    const pesan = 
+      `⚠️ Perhatian! Ada ${dataKosong.length} data yang belum diisi:\n` +
+      `• ${dataKosong.join(", ")}\n\n` +
+      `Tetap simpan dulu dan lengkapi nanti lewat tombol Edit?`;
+
+    if (!confirm(pesan)) return;
+  }
 
   try {
     await db.collection("santri_aktif").doc(idBaru).set(dataBaru);
@@ -334,9 +360,6 @@ async function simpanEditSantri(event) {
   const idDokumen = document.getElementById("edit-doc-id").value;
   const btnSimpan = document.getElementById("btn-simpan-edit");
 
-  btnSimpan.disabled = true;
-  btnSimpan.textContent = "Menyimpan...";
-
   const pembaruan = {
     nama: document.getElementById("edit-nama").value.trim(),
     nik: document.getElementById("edit-nik").value.trim(),
@@ -350,6 +373,20 @@ async function simpanEditSantri(event) {
     nama_wali: document.getElementById("edit-wali").value.trim(),
     no_wa_wali: document.getElementById("edit-wa").value.trim()
   };
+
+  // pengingat data kosong
+  const dataKosong = cekDataKosong(pembaruan);
+  if (dataKosong.length > 0) {
+    const pesan = 
+      `⚠️ Masih ada ${dataKosong.length} data yang kosong:\n` +
+      `• ${dataKosong.join(", ")}\n\n` +
+      `Tetap simpan perubahan ini?`;
+
+    if (!confirm(pesan)) return;
+  }
+
+  btnSimpan.disabled = true;
+  btnSimpan.textContent = "Menyimpan...";
 
   try {
     await db.collection("santri_aktif").doc(idDokumen).update(pembaruan);
@@ -387,6 +424,17 @@ function renderDaftarSantri() {
       const statusLabel = item.status_santri || "Aktif";
       const badgeClass = statusLabel === "Aktif" ? "badge-ok" : "badge-pending";
 
+      // Cek kelengkapan Data
+      const dataKosong = cekDataKosong(item);
+      const badgePeringatan = 
+        dataKosong.length > 0
+        ? `<span class="badge-warning">⚠️ ${dataKosong.length} Data Kosong</span>`
+        : "";
+      const catatanKosong =
+        dataKosong.length > 0
+        ? `<div class="missing-note">⚠️ Belum dilengkapi: <strong>${escapeHTML(dataKosong.join(", "))}</strong></div>`
+        : "";
+
       return `
         <article class="santri-card">
           <div class="santri-header">
@@ -394,7 +442,10 @@ function renderDaftarSantri() {
               <h4>${escapeHTML(item.nama)}</h4>
               <span class="santri-id">ID: ${escapeHTML(item.id_santri || item.id)}</span>
             </div>
-            <span class="badge ${badgeClass}">${escapeHTML(statusLabel)}</span>
+            <div class="badge-group">
+              ${badgePeringatan}
+              <span class="badge ${badgeClass}">${escapeHTML(statusLabel)}</span>
+            </div>
           </div>
 
           <div class="santri-meta">
@@ -405,6 +456,8 @@ function renderDaftarSantri() {
             <div>Alamat: <strong>${escapeHTML(item.alamat)}</strong></div>
             <div>Wali: <strong>${escapeHTML(item.nama_wali)} (${escapeHTML(item.no_wa_wali)})</strong></div>
           </div>
+
+          ${catatanKosong}
 
           <div class="card-actions">
             <button type="button" class="btn-aksi btn-edit" onclick="bukaModalEdit('${item.id}')">✎ Edit Biodata</button>
