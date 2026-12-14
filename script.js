@@ -13,7 +13,8 @@ function escapeHTML(teks) {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 // Ubah awalan 08xxx menjadi 628xxx agar link WhatsApp langsung terbuka
@@ -235,7 +236,7 @@ function renderDaftarPSB() {
                 ? `<a href="https://wa.me/${waWali}?text=${teksKonfirmasiWA}" target="_blank" class="btn-aksi btn-wa">Hubungi Wali (WA)</a>`
                 : ""
             }
-            <button type="button" class="btn-aksi btn-hapus" onclick="hapusData('calon_santri', '${item.id}', '${escapeHTML(item.nama)}')">Hapus</button>
+            <button type="button" class="btn-aksi btn-hapus" onclick="hapusData('calon_santri', '${item.id}')">Hapus</button>
           </div>
         </article>
       `;
@@ -291,6 +292,9 @@ function toggleFormManual() {
 
 async function simpanSantriManual(event) {
   event.preventDefault();
+  const btnSubmit = event.target.querySelector('button[type="submit"]');
+  if (btnSubmit.disabled) return;
+
   const idBaru = "PPDN-" + Date.now();
 
   const dataBaru = {
@@ -321,6 +325,9 @@ async function simpanSantriManual(event) {
     if (!confirm(pesan)) return;
   }
 
+  btnSubmit.disabled = true;
+  btnSubmit.textContent = "Menyimpan...";
+
   try {
     await db.collection("santri_aktif").doc(idBaru).set(dataBaru);
     document.getElementById("form-santri-manual").reset();
@@ -328,6 +335,9 @@ async function simpanSantriManual(event) {
     alert("Data santri berhasil ditambahkan ke database.");
   } catch (err) {
     alert("Gagal menyimpan data: " + err.message);
+  } finally {
+    btnSubmit.disabled = false;
+    btnSubmit.textContent = "Simpan Ke Database";
   }
 }
 
@@ -466,7 +476,7 @@ function renderDaftarSantri() {
                 ? `<a href="https://wa.me/${waWali}" target="_blank" class="btn-aksi btn-wa">Chat Wali (WA)</a>`
                 : ""
             }
-            <button type="button" class="btn-aksi btn-hapus" onclick="hapusData('santri_aktif', '${item.id}', '${escapeHTML(item.nama)}')">Hapus</button>
+            <button type="button" class="btn-aksi btn-hapus" onclick="hapusData('santri_aktif', '${item.id}')">Hapus</button>
           </div>
         </article>
       `;
@@ -474,7 +484,11 @@ function renderDaftarSantri() {
     .join("");
 }
 
-async function hapusData(koleksi, idDokumen, nama) {
+async function hapusData(koleksi, idDokumen) {
+  const sumber = koleksi === "santri_aktif" ? dataSantriAktif : dataPSB;
+  const target = sumber.find((item) => item.id === idDokumen);
+  const nama = target ? target.nama : "data ini"
+
   if (!confirm(`Yakin ingin menghapus data "${nama}" secara permanen?`)) {
     return;
   }
